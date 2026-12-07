@@ -4,7 +4,18 @@ Turns switch/optics test captures into a PowerPoint deck of charts.
 
 ## Setup
 
-Requires Python 3.11+ (matplotlib 3.11 dropped older versions).
+Requires Python 3.11 or newer, installed with "Add python.exe to PATH" ticked.
+
+**1. Get the project.** Download it and **extract the zip** — running it from inside the
+zip viewer fails confusingly.
+
+Only the code and the small `references/` samples live here. Capture spreadsheets stay
+wherever they already are; the config names them by full path.
+
+**2. That is all the setup.** `run_report.bat` builds its own environment the first
+time it runs, in about a minute, and skips straight to the report every time after.
+
+To set it up by hand instead — needed on macOS/Linux, where there is no `.bat`:
 
 ```powershell
 python -m venv .venv
@@ -19,7 +30,11 @@ On macOS/Linux the activation line is `source .venv/bin/activate`.
 **1. Create a config file** for your report — see [The config](#the-config). Copying an
 existing `run_*.yml` and changing the paths is the quickest start.
 
-**2. Run it:**
+**2. Run it.** On Windows, drag that `run_<name>.yml` onto **`run_report.bat`** — no
+terminal, no `pip`. Double-clicking it instead builds the samples, which is the quickest
+way to check the install.
+
+From a terminal, with the environment activated:
 
 ```bash
 python main.py run_myrack.yml

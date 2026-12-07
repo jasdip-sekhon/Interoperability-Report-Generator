@@ -5,6 +5,7 @@ User docs are [`README.md`](README.md); design is [`ARCHITECTURE.md`](ARCHITECTU
 
 ```
 main.py            the command line, and nothing else
+run_report.bat     the double-click/drag entry point: builds .venv once, then runs
 pipeline.py        sequences the four stages
 run_config.py      what one report covers, from a config or from the data
 data/              capture xlsx -> measurement yaml (data_to_yml -> collect, meta,
