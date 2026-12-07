@@ -89,3 +89,13 @@ time_series_result = plots.value_series(
 assert time_series_result is True
 assert TIME_SERIES_OUT_PATH.exists() and TIME_SERIES_OUT_PATH.stat().st_size > 0
 print(f"wrote {TIME_SERIES_OUT_PATH} ({TIME_SERIES_OUT_PATH.stat().st_size} bytes)")
+
+
+# --- a limit line says what value it is drawn at, with its unit when it has one ---
+
+assert plots._format_limit(2e-6, None) == "2e-6", plots._format_limit(2e-6, None)
+assert plots._format_limit(6, None) == "6"
+assert plots._format_limit(0, None) == "0"
+assert plots._format_limit(30, "s") == "30s"
+assert plots._format_limit(20, "s") == "20s"
+print("ok  limit labels read 2e-6 and 30s, the way the reports have always written them")

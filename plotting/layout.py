@@ -7,6 +7,20 @@ from output import output_path
 plots = Plots()
 
 
+def _fail_colors(values, keys, limit):
+    """One colour per key, the limit colour where the value is over the limit. A limit
+    of zero is a pass or fail for each entry rather than a line to approach, so the
+    entries that failed are what the chart has to show."""
+    colors = []
+    for key in keys:
+        value = values.get(key)
+        if value is not None and value > limit:
+            colors.append(plots.style["LIMIT_COLOR"])
+        else:
+            colors.append(plots.style["DEFAULT_COLOR"])
+    return colors
+
+
 def _split_by_switch(keys, labels):
     """[(switch, keys, labels)] - one x axis per switch, in first-seen order."""
     order = []
@@ -37,7 +51,8 @@ def _chunks(keys, labels):
 
 
 def _draw_per_switch(draw, values, keys, labels, meta, stem, metric, ylabel,
-                     out_dir, spec_max=None, log=False):
+                     out_dir, spec_max=None, spec_unit=None, fail_above=None,
+                     log=False):
     """One chart per switch, split past the axis limit and titled by its metric alone -
     the switch and its device are fields, for the deck to head the whole slide once."""
     drawn = []
@@ -53,8 +68,12 @@ def _draw_per_switch(draw, values, keys, labels, meta, stem, metric, ylabel,
                 # deck can count slides or defer to this, but never show both
                 chart_title = f"{metric} (part {number} of {len(chunks)})"
                 name = f"{stem}_sw{switch}_p{number}.png"
+            colors = None
+            if fail_above is not None:
+                colors = _fail_colors(values, chunk_keys, fail_above)
             draw(values, chunk_keys, chunk_labels, title="", ylabel=ylabel,
-                 out_path=output_path(name, out_dir), spec_max=spec_max, log=log)
+                 out_path=output_path(name, out_dir), spec_max=spec_max,
+                 spec_unit=spec_unit, colors=colors, log=log)
             drawn.append({"file": name, "title": chart_title, "scope": switch,
                           "metric": metric, "device": device,
                           "part": number, "of": len(chunks)})

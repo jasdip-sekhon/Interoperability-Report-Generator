@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from console import say, warn                                  # noqa: E402
 from metric_names import METRIC_NAMES                          # noqa: E402
 
-from layout import _draw_per_switch, _switch_info, plots
+from layout import _draw_per_switch, _fail_colors, _switch_info, plots
 from output import output_path
 from x_axis import _report_unmatched, report_link_up_coverage
 
@@ -24,6 +24,9 @@ SPEC_TCODE = 6
 SPEC_LINK_UP_RESET_S = 30
 SPEC_LINK_UP_SHUT_S = 20
 SPEC_UNCORRECTED_CW = 0
+# no flap is allowed, so this marks the entries that failed rather than drawing a line
+# along the axis floor, where it would be invisible on every clean run
+SPEC_FLAPS = 0
 
 
 def _totals_per_switch(records):
@@ -44,8 +47,10 @@ def draw_flaps_by_switch(measurements, keys, labels, out_dir):
         return []
     # the scope says "across all switches", so the title need not say it again
     title = "Link flaps"
-    plots.bargraph(_totals_per_switch(records), keys, labels,
+    totals = _totals_per_switch(records)
+    plots.bargraph(totals, keys, labels,
                    title="", ylabel="Flaps",
+                   colors=_fail_colors(totals, keys, SPEC_FLAPS),
                    out_path=output_path("flaps.png", out_dir))
     return [{"file": "flaps.png", "title": title, "scope": "all",
              "metric": title, "device": None}]
@@ -70,7 +75,8 @@ def draw_flaps_by_interconnect(measurements, meta, keys, labels, out_dir):
     _report_unmatched(keys, values, "link flap")
     return _draw_per_switch(plots.bargraph, values, keys, labels, meta,
                             stem="link_flap_bar", metric="Link flap count",
-                            ylabel="Flaps (max per reading)", out_dir=out_dir)
+                            ylabel="Flaps (max per reading)", out_dir=out_dir,
+                            fail_above=SPEC_FLAPS)
 
 
 def _lane_values(records, drop_at_or_above=None):
@@ -162,7 +168,7 @@ def draw_link_up(measurements, meta, keys, labels, out_dir):
     return _draw_per_switch(plots.box_plot, values, keys, labels, meta,
                             stem="link_up_box", metric="Link-up time",
                             ylabel="Link-up time (s)", out_dir=out_dir,
-                            spec_max=_link_up_spec(meta))
+                            spec_max=_link_up_spec(meta), spec_unit="s")
 
 
 def _break_at_seams(points, seams):

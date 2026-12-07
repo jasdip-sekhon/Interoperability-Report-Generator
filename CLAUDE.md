@@ -69,8 +69,9 @@ becomes `0` while `4-33` and `Ixia` stay as they are.
 
 - **T-Code is the FEC bin** - symbol errors per codeword. KP4 RS(544,514) corrects up
   to 15 and fails at 16, so the spec line at 6 is a margin, not the cliff. Likewise the
-  BER line at 2e-6 sits ~120x below KP4's 2.4e-4 tolerance. All three spec constants in
-  `charts.py` come from the test plan, not the MSA.
+  BER line at 2e-6 sits ~120x below KP4's 2.4e-4 tolerance. Every spec constant in
+  `charts.py` comes from the test plan, not the MSA; link-up is in seconds and its
+  limit line is labelled `30s`/`20s`, and `SPEC_FLAPS` is 0 because no flap is allowed.
 - **BER is `FEC_BER`, not `PRE_FEC_SER`.** `PRE_FEC_SER` is 10× larger; reading it makes
   every link look an order of magnitude worse.
 - **BER ≥ 0.5 is counter saturation**, not a reading. Filtered in the runner

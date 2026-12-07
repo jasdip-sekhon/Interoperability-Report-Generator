@@ -7,8 +7,10 @@ rather than failing - which is the failure mode worth pinning down.
 
 import _bootstrap
 from x_axis import build_interconnect_axis
+from layout import _fail_colors, plots
 from charts import (
     SATURATED_BER,
+    SPEC_FLAPS,
     _break_at_seams,
     _totals_per_switch,
     _lane_scalars,
@@ -182,6 +184,19 @@ assert draw_temperature_over_time(empty, meta, ["0"], [], out_dir) == []
 print("ok  a missing section draws nothing instead of raising")
 
 shutil.rmtree(out_dir, ignore_errors=True)
+# --- a zero limit marks the entries that failed, not a line along the axis floor ---
+
+FAIL = plots.style["LIMIT_COLOR"]
+PASS = plots.style["DEFAULT_COLOR"]
+
+counts = {("4-35", 10, 0): 1, ("4-35", 1, 1): 0, ("4-35", 2, 1): None}
+keys = [("4-35", 10, 0), ("4-35", 1, 1), ("4-35", 2, 1)]
+assert _fail_colors(counts, keys, SPEC_FLAPS) == [FAIL, PASS, PASS]
+print("ok  one flap is a fail; a measured zero is not, and neither is a gap")
+
+# a key the chart asks for but nothing measured must not read as a failure
+assert _fail_colors({}, [("0", 1, 1)], SPEC_FLAPS) == [PASS]
+print("ok  an unmeasured entry is not coloured as a failure")
 
 print()
 print("all tests passed")

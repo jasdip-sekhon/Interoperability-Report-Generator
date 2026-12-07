@@ -20,7 +20,7 @@ with open(STYLE_PATH) as f:
 3. shape data:   <one of the _process_* helpers>
 4. draw:         axes.<chart_call>(...)
 5. decorate:     _set_category_ticks, set_title, set_ylabel, set_xlabel
-6. annotate:     _draw_limits
+6. annotate:     _draw_limits (labelled with their value, and a unit if given)
 7. save:         return self._finish(figure, out_path)
 """
 
@@ -58,10 +58,25 @@ class Plots:
                     axes.set_yscale("log")
                     return
 
-    def _draw_limits(self, axes, spec_min, spec_max):
+    def _format_limit(self, value, unit):
+        text = f"{value:g}"
+        # %g writes 2e-06, and these reports have always written 2e-6
+        text = text.replace("e-0", "e-").replace("e+0", "e+")
+        if unit is None:
+            return text
+        return f"{text}{unit}"
+
+    def _draw_limits(self, axes, spec_min, spec_max, spec_unit):
         for limit in (spec_min, spec_max):
             if limit is not None:
                 axes.axhline(limit, color=self.style["LIMIT_COLOR"], linestyle="--")
+                # a dashed line says nothing about the value it is drawn at
+                axes.annotate(self._format_limit(limit, spec_unit),
+                              xy=(1.0, limit), xycoords=("axes fraction", "data"),
+                              xytext=(-2, 2), textcoords="offset points",
+                              ha="right", va="bottom",
+                              fontsize=self.style["LIMIT_LABEL_FONTSIZE"],
+                              color=self.style["LIMIT_COLOR"])
 
     def _figsize(self, labels):
         width = max(self.style["MIN_FIG_WIDTH_IN"], self.style["WIDTH_PER_X_AXIS_ENTRY_IN"] * len(labels))
@@ -87,12 +102,12 @@ class Plots:
             rotation = 45
         axes.set_xticklabels(labels, rotation=rotation, ha="right", fontsize=7)
 
-    def _decorate(self, axes, title, ylabel, xlabel, spec_min, spec_max):
+    def _decorate(self, axes, title, ylabel, xlabel, spec_min, spec_max, spec_unit):
         axes.set_title(title)
         axes.set_ylabel(ylabel)
         if xlabel:
             axes.set_xlabel(xlabel)
-        self._draw_limits(axes, spec_min, spec_max)
+        self._draw_limits(axes, spec_min, spec_max, spec_unit)
 
     def _finish(self, figure, out_path):
         figure.tight_layout()
@@ -103,7 +118,7 @@ class Plots:
         partial.replace(out_path)
         return True
 
-    def bargraph(self, data, keys, labels, title, ylabel, out_path, spec_min=None, spec_max=None, xlabel=None, colors=None, log=False):
+    def bargraph(self, data, keys, labels, title, ylabel, out_path, spec_min=None, spec_max=None, spec_unit=None, xlabel=None, colors=None, log=False):
         if not keys:
             return False
         figure, axes = plt.subplots(figsize=self._figsize(labels))
@@ -141,10 +156,10 @@ class Plots:
             axes.set_ylim(bottom=0)
 
         self._set_category_ticks(axes, labels)
-        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max)
+        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max, spec_unit)
         return self._finish(figure, out_path)
     
-    def box_plot(self, data, keys, labels, title, ylabel, out_path, spec_min=None, spec_max=None, xlabel=None, colors=None, log=False):
+    def box_plot(self, data, keys, labels, title, ylabel, out_path, spec_min=None, spec_max=None, spec_unit=None, xlabel=None, colors=None, log=False):
         if not keys:
             return False
         figure, axes = plt.subplots(figsize=self._figsize(labels))
@@ -155,7 +170,7 @@ class Plots:
             self._set_log_scale(axes, values)
 
         self._set_category_ticks(axes, labels)
-        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max)
+        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max, spec_unit)
         if not colors:
             colors = [self.style["DEFAULT_COLOR"]] * len(keys)
         boxes = boxplot["boxes"]
@@ -214,7 +229,7 @@ class Plots:
                               xytext=(0, 6), textcoords="offset points",
                               ha="center", fontsize=self.style["DOT_LABEL_FONTSIZE"])
 
-    def dot_plot(self, data, keys, labels, title, ylabel, out_path, spec_min=None, spec_max=None, xlabel=None, colors=None, log=False):
+    def dot_plot(self, data, keys, labels, title, ylabel, out_path, spec_min=None, spec_max=None, spec_unit=None, xlabel=None, colors=None, log=False):
         if not keys:
             return False
         figure, axes = plt.subplots(figsize=self._figsize(labels))
@@ -238,7 +253,7 @@ class Plots:
         axes.scatter(x, y, color=colors, alpha=alpha if alpha else None)
 
         self._set_category_ticks(axes, labels)
-        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max)
+        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max, spec_unit)
         return self._finish(figure, out_path)
 
     def _process_time_series(self, data, keys):
@@ -321,7 +336,7 @@ class Plots:
                   label=overlay_label, linewidth=1.5)
         axes.legend(loc="upper left", frameon=True)
 
-    def value_series(self, data, keys, title, ylabel, out_path, spec_min=None, spec_max=None, xlabel=None, overlay_points=None, overlay_label="Overlay"):
+    def value_series(self, data, keys, title, ylabel, out_path, spec_min=None, spec_max=None, spec_unit=None, xlabel=None, overlay_points=None, overlay_label="Overlay"):
         if not keys:
             return False
         figure, axes = plt.subplots(figsize=(12, 6))
@@ -337,6 +352,6 @@ class Plots:
             self._draw_overlay(axes, overlay_points, overlay_label)
 
         axes.grid(True, alpha=0.3)
-        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max)
+        self._decorate(axes, title, ylabel, xlabel, spec_min, spec_max, spec_unit)
         self._add_colorbar(figure, axes, norm, ylabel)
         return self._finish(figure, out_path)
