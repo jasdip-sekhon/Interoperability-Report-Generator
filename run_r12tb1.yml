@@ -1,49 +1,51 @@
 # R12-TB1, against the real captures. Testcases appear in the deck in the order written
 # here. Captures are listed rather than discovered: the halves of one test spell it
 # differently ('Ln1-1-DUT' against 'Lane1_1_Ref') and a wrong pairing would be silent.
+# Captures are named on the lab share, so this one file is right on any machine here
+# rather than naming one person's folders.
 
 report: R12-TB1
 
-topology: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/R12_TB1_Tx_Rx_Interconnects.xlsx
+topology: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12_TB1_Tx_Rx_Interconnects.xlsx
 
 testcases:
   - name: Soak
     # a soak watches error rate over time; links are never taken down
     metrics: [flaps, ber, tcode, uncorrected_cw, temps]
     captures:
-      - C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-DR8DR4-Traffic_Soak_20260816_032442.xlsx
+      - //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-Traffic_Soak_20260816_032442.xlsx
 
   - name: Reset
     # BER is soak-only, so no reset or shut testcase ever has it
     metrics: [flaps, link_up, temps]
     captures:
       - label: DUT
-        file: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-DR8DR4-Reset_DUT_20260717_010454.xlsx
+        file: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-Reset_DUT_20260717_010454.xlsx
       - label: Ref
-        file: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-DR8DR4-Reset_Ref_20260718_180429.xlsx
+        file: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-Reset_Ref_20260718_180429.xlsx
 
   # the shut family, every DUT before any Ref; All Lanes shuts every lane of every port
   - name: Shut No-Shut All Lanes DUT
     metrics: [flaps, link_up, temps]
-    capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-DR8DR4-ShutunShut_DUT_20260718_000913.xlsx
+    capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-ShutunShut_DUT_20260718_000913.xlsx
 
   - name: Shut No-Shut Lane 1-1 DUT
     # the reference charts link-up for the lane cases here, unlike Rack6
     metrics: [flaps, link_up, temps]
-    capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-ShutunShut-Ln1-1-DUT_20260719_081525.xlsx
+    capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-ShutunShut-Ln1-1-DUT_20260719_081525.xlsx
 
   - name: Shut No-Shut Lane 2-8 DUT
     metrics: [flaps, link_up, temps]
-    capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-ShutunShut-Ln2-8-DUT_20260719_181617.xlsx
+    capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-ShutunShut-Ln2-8-DUT_20260719_181617.xlsx
 
   - name: Shut No-Shut All Lanes Ref
     metrics: [flaps, link_up, temps]
-    capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-DR8DR4-ShutunShut_Ref_20260721_003911.xlsx
+    capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-ShutunShut_Ref_20260721_003911.xlsx
 
   - name: Shut No-Shut Lane 1-1 Ref
     metrics: [flaps, link_up, temps]
-    capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-ShutunShut_Lane1_1_Ref_20260730_001350.xlsx
+    capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-ShutunShut_Lane1_1_Ref_20260730_001350.xlsx
 
   - name: Shut No-Shut Lane 2-8 Ref
     metrics: [flaps, link_up, temps]
-    capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/R12-TB1-Shut_unShut_Lane_2_8_Ref_20260730_185634.xlsx
+    capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-Shut_unShut_Lane_2_8_Ref_20260730_185634.xlsx
