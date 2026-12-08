@@ -5,7 +5,7 @@ under output/ so two racks cannot overwrite each other's charts."""
 from pathlib import Path
 import sys
 
-from console import header, margin, short_path, warn
+from console import header, line, margin, short_path, warn
 
 PROJECT_ROOT = Path(__file__).parent
 # the stages are sibling scripts rather than a package, so they import each other by
@@ -28,7 +28,7 @@ OWNER_STAMP_NAME = ".source"
 
 
 # a name reaches the filesystem through _slug, and windows refuses these outright
-ILLEGAL_IN_NAME = '<>:"/\|?*'
+ILLEGAL_IN_NAME = r'<>:"/\|?*'
 
 
 def _slug(name):
@@ -77,6 +77,30 @@ def _capture_entries(testcase):
         else:
             entries.append((None, capture))
     return entries
+
+
+def _check_files_exist(config, topology):
+    """Every path the config names, before any of it is opened. A config written on
+    another machine names that machine's folders, and found here that is one line
+    naming the file instead of a traceback out of the spreadsheet reader."""
+    missing = []
+    if topology is not None and not _resolve(topology).exists():
+        missing.append(("topology", topology))
+    for testcase in config["testcases"]:
+        for _label, path in _capture_entries(testcase):
+            if not _resolve(path).exists():
+                missing.append((testcase["name"], path))
+    if not missing:
+        return
+
+    if len(missing) == 1:
+        warn("a file this config names is not on this machine:")
+    else:
+        warn(f"{len(missing)} files this config names are not on this machine:")
+    for owner, path in missing:
+        line(f"{owner}: {path}")
+    raise SystemExit("Nothing was built. Edit those paths to where the spreadsheets are "
+                     "on this machine, then run it again.")
 
 
 def prepare_measurements(testcase, use_cache=True):
@@ -146,6 +170,8 @@ def run(target, topology=None, use_cache=True):
         report = "Report"
     if topology is None:                 # the flag overrides the config, not the reverse
         topology = config.get("topology")
+
+    _check_files_exist(config, topology)
 
     report_dir = OUTPUT_DIR / _slug(report)
     MEASUREMENTS_DIR.mkdir(parents=True, exist_ok=True)
