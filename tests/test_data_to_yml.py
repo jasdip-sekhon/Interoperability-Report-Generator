@@ -7,8 +7,11 @@ of the same lane - is never covered by running against references/.
 """
 
 from datetime import datetime
+import contextlib
+import io
 
 import _bootstrap
+from data_to_yml import _check_test_type, _detect_test_type, _is_soak
 from collect import (
     SENSOR_COLUMN,
     VDM_PREFEC_PREFIX,
@@ -204,6 +207,45 @@ within = [
 meta = collect_meta_data(log, within, "soak")
 assert meta["switches"]["0"]["temp_max"] == 70.0, "first value kept"
 print("ok  collect_meta_data: modules disagreeing within one switch still warn")
+
+
+# --- test type detection: the folder-mode fallback ------------------------------
+
+class FakeWorkbook:
+    """Only what _find_sheet touches: the sheet names, and a lookup that returns one."""
+
+    def __init__(self, sheetnames):
+        self.sheetnames = sheetnames
+
+    def __getitem__(self, name):
+        return name
+
+
+assert _detect_test_type(FakeWorkbook(["0_log", "2_module_reset"])) == "reset"
+# every shut capture used to read as a soak here, which collects BER from a test that
+# cycles the links
+assert _detect_test_type(FakeWorkbook(["0_log", "2_shut_no_shut"])) == "shut_no-shut"
+assert _detect_test_type(FakeWorkbook(["0_log", "5_get_fec_counter"])) == "soak"
+assert not _is_soak("shut_no-shut"), "a shut capture must not collect BER"
+assert _is_soak("traffic_soak"), "a config's own wording still reads as a soak"
+print("ok  _detect_test_type: reset, shut no-shut and soak each from their own sheet")
+
+
+def warning_from(test_type, sheetnames):
+    """Whatever _check_test_type printed, so both directions can be asserted on."""
+    captured = io.StringIO()
+    with contextlib.redirect_stdout(captured):
+        _check_test_type(test_type, FakeWorkbook(sheetnames))
+    return captured.getvalue()
+
+
+assert warning_from("traffic_soak", ["0_log", "5_get_fec_counter"]) == ""
+assert warning_from("reset", ["0_log", "2_module_reset"]) == ""
+assert warning_from("shut_no-shut_all_lanes_dut", ["0_log", "2_shut_no_shut"]) == ""
+# a name claiming a soak over a capture that cycled the links, and the reverse
+assert "cycled the links" in warning_from("soak", ["0_log", "2_shut_no_shut"])
+assert "no BER" in warning_from("reset_dut", ["0_log", "5_get_fec_counter"])
+print("ok  _check_test_type: the name and the sheets are checked against each other")
 
 print()
 print("all tests passed")

@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from console import line                                       # noqa: E402
+from console import line, warn                                 # noqa: E402
 from metric_names import METRIC_NAMES                          # noqa: E402
 
 from cache import _source_stamp, is_current
@@ -20,11 +20,29 @@ from parse import _log_timestamps
 from sheets import _find_sheet, _find_sheet_with_column, _read_sheet, _sheet_records
 
 def _detect_test_type(wb):
-    """Guess the testcase from the sheets present: only a reset is distinguishable
-    from everything else, so a caller that knows the testcase should say so instead."""
-    if _find_sheet(wb, "module_reset", required=False) is None:
-        return "soak"
-    return "reset"
+    """Guess the testcase from the sheet its action wrote: a reset, a shut no-shut, or
+    a soak that did neither. The name a config gives reaches the deck and this one does
+    not, so a caller that knows the testcase should still say so."""
+    if _find_sheet(wb, "module_reset", required=False) is not None:
+        return "reset"
+    # a soak never takes a link down; without this every shut capture read in folder
+    # mode called itself a soak and collected BER from a test that cycled the links
+    if _find_sheet(wb, "shut_no_shut", required=False) is not None:
+        return "shut_no-shut"
+    return "soak"
+
+def _check_test_type(test_type, wb):
+    """The caller names the testcase; the sheets say what the test actually did. BER is
+    the one thing that name decides, so that is the only disagreement worth a line."""
+    detected = _detect_test_type(wb)
+    if _is_soak(test_type) == _is_soak(detected):
+        return
+    if _is_soak(test_type):
+        warn(f"'{test_type}' is charted as a soak, but this capture has a {detected} "
+             f"sheet; BER will be collected from a test that cycled the links")
+    else:
+        warn(f"'{test_type}' is not charted as a soak, but this capture looks like one; "
+             f"no BER will be collected from it")
 
 def _is_soak(test_type):
     """Named by whoever wrote the config, so "Traffic Soak" and "Soak 48h" are both a
@@ -161,6 +179,8 @@ def data_to_yml(data, yml_file, test_type=None):
     # the caller usually knows which testcase this is; detection is the fallback
     if test_type is None:
         test_type = _detect_test_type(wb)
+    else:
+        _check_test_type(test_type, wb)
 
     try:
         measurements = collect_measurements(wb, test_type)
