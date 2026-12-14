@@ -10,12 +10,14 @@ topology: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12_TB1_Tx_Rx_Inter
 
 testcases:
   - name: Soak
+    summary_row: 48 hrs over-temp traffic
     # a soak watches error rate over time; links are never taken down
     metrics: [flaps, ber, tcode, uncorrected_cw, temps]
     captures:
       - //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-Traffic_Soak_20260816_032442.xlsx
 
   - name: Reset
+    summary_row: Reset - DUT / Ref
     # BER is soak-only, so no reset or shut testcase ever has it
     metrics: [flaps, link_up, temps]
     captures:
@@ -26,26 +28,32 @@ testcases:
 
   # the shut family, every DUT before any Ref; All Lanes shuts every lane of every port
   - name: Shut No-Shut All Lanes DUT
+    summary_row: Shut / no-shut - DUT / Ref
     metrics: [flaps, link_up, temps]
     capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-ShutunShut_DUT_20260718_000913.xlsx
 
   - name: Shut No-Shut Lane 1-1 DUT
+    summary_row: Shut / no-shut - independent 1-1
     # the reference charts link-up for the lane cases here, unlike Rack6
     metrics: [flaps, link_up, temps]
     capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-ShutunShut-Ln1-1-DUT_20260719_081525.xlsx
 
   - name: Shut No-Shut Lane 2-8 DUT
+    summary_row: Shut / no-shut - independent 2|8
     metrics: [flaps, link_up, temps]
     capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-ShutunShut-Ln2-8-DUT_20260719_181617.xlsx
 
   - name: Shut No-Shut All Lanes Ref
+    summary_row: Shut / no-shut - DUT / Ref
     metrics: [flaps, link_up, temps]
     capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-DR8DR4-ShutunShut_Ref_20260721_003911.xlsx
 
   - name: Shut No-Shut Lane 1-1 Ref
+    summary_row: Shut / no-shut - independent 1-1
     metrics: [flaps, link_up, temps]
     capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-ShutunShut_Lane1_1_Ref_20260730_001350.xlsx
 
   - name: Shut No-Shut Lane 2-8 Ref
+    summary_row: Shut / no-shut - independent 2|8
     metrics: [flaps, link_up, temps]
     capture: //INNOdrive/lab_share/Temp/Jasdip/interop/captures/R12-TB1-Shut_unShut_Lane_2_8_Ref_20260730_185634.xlsx

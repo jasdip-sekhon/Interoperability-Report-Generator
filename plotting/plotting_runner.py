@@ -27,10 +27,18 @@ MEASUREMENTS_DIR = PROJECT_ROOT / "data" / "output"
 METRICS = ("flaps", "ber", "tcode", "uncorrected_cw", "link_up", "temps")
 
 
+# libyaml's loader where it is built, which it is on every machine this has run on;
+# the pure-Python one parses the same yaml 4x slower, which is 14s on one soak capture
+try:
+    from yaml import CSafeLoader as _Loader
+except ImportError:
+    from yaml import SafeLoader as _Loader
+
+
 def load_yaml(path):
     with open(path) as f:
-        return yaml.safe_load(f)
-    
+        return yaml.load(f, Loader=_Loader)
+
 
 def load_axis(interconnects_yml):
     """The topology, read once per report. Re-reading it per testcase lets a run that

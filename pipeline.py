@@ -5,7 +5,7 @@ under output/ so two racks cannot overwrite each other's charts."""
 from pathlib import Path
 import sys
 
-from console import header, line, margin, short_path, warn
+from console import header, line, margin, say, short_path, warn
 
 PROJECT_ROOT = Path(__file__).parent
 # the stages are sibling scripts rather than a package, so they import each other by
@@ -20,6 +20,9 @@ from interconnects_to_yml import interconnects_to_yml  # noqa: E402
 from merge_runs import merge_runs                      # noqa: E402
 from plotting_runner import generate_plots, load_axis  # noqa: E402
 from run_config import config_for                      # noqa: E402
+from analysis import collect                           # noqa: E402
+from attribution import summarise                      # noqa: E402
+from metric_names import METRIC_NAMES                  # noqa: E402
 
 MEASUREMENTS_DIR = PROJECT_ROOT / "data" / "output"
 OUTPUT_DIR = PROJECT_ROOT / "output"
@@ -163,6 +166,29 @@ def _check_report_owner(report_dir, target):
     stamp.write_text(owner, encoding="utf-8")
 
 
+def report_summary(items):
+    """The verdict table as the log tells it, so the engineer reads the result before
+    opening the deck rather than after. A failure is something to act on, so it is a
+    warning; a pass is news only in that it was measured, so it is not."""
+    header("Test Result Summary")
+    for item in items:
+        if item.passed():
+            say(f"{item.label}: PASS")
+            continue
+        counts = []
+        for metric in item.failures:
+            lanes = len(item.failures[metric])
+            if lanes:
+                counts.append(f"{METRIC_NAMES[metric]} {lanes}")
+        lanes = item.failing_lanes()
+        if lanes == 1:
+            lane_word = "lane"
+        else:
+            lane_word = "lanes"
+        warn(f"{item.label}: FAIL, {lanes} failing {lane_word} "
+             f"({', '.join(counts)})")
+
+
 def run(target, topology=None, use_cache=True):
     config = config_for(target)
     report = config.get("report")
@@ -189,17 +215,25 @@ def run(target, topology=None, use_cache=True):
     topology_gaps = set()
 
     manifests = []
+    items = {}
     for testcase in config["testcases"]:
         header(testcase["name"])
         for label, measurements in prepare_measurements(testcase, use_cache):
             name = testcase["name"]
             if label:
                 name = f"{name} {label}"
+            collect(items, testcase, measurements)
             manifests.append(generate_plots(measurements, report_dir / _slug(name),
                                             None, name, testcase.get("metrics"),
                                             axis, topology_gaps))
 
+    summary = list(items.values())
+    if axis is not None:
+        for item in summary:
+            item.attribution = summarise(item.lanes(), axis["interconnects"])
+    report_summary(summary)
+
     header("Deck")
     deck_path = report_dir / f"{_slug(report)}.pptx"
-    build_deck(manifests, deck_path, report)
+    build_deck(manifests, deck_path, report, summary)
     return deck_path

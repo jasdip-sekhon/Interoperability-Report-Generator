@@ -150,7 +150,7 @@ def draw_uncorrected_cw(measurements, meta, keys, labels, out_dir):
                             spec_max=SPEC_UNCORRECTED_CW)
 
 
-def _link_up_spec(meta):
+def link_up_spec(meta):
     """How long a link may take to come back, which depends on what took it down. The
     name is a person's, so "Reset DUT" and "DUT Reset" are both a reset - a prefix
     match drew the shut line at 20s for either, and nothing said so."""
@@ -164,11 +164,11 @@ def draw_link_up(measurements, meta, keys, labels, out_dir):
     if records is None:
         return []
     values = _lane_values(records)
-    report_link_up_coverage(records, keys, _link_up_spec(meta))
+    report_link_up_coverage(records, keys, link_up_spec(meta))
     return _draw_per_switch(plots.box_plot, values, keys, labels, meta,
                             stem="link_up_box", metric="Link-up time",
                             ylabel="Link-up time (s)", out_dir=out_dir,
-                            spec_max=_link_up_spec(meta), spec_unit="s")
+                            spec_max=link_up_spec(meta), spec_unit="s")
 
 
 def _break_at_seams(points, seams):

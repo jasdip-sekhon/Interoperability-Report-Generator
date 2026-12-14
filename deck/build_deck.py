@@ -12,8 +12,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from console import short_path                                 # noqa: E402
+from slide import add_rule, add_text, blank_slide              # noqa: E402
+from summary import add_summary_slide                          # noqa: E402
 from pptx import Presentation
-from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
 SLIDE_WIDTH = 13.333
@@ -21,7 +22,6 @@ SLIDE_HEIGHT = 7.5
 
 # borrowed from the hand-built decks so the generated ones sit at the same measurements
 HEADING = (0.35, 0.20, 12.6, 0.42)
-RULE = (0.20, 0.82, 12.9, 0.03)
 
 # a cell is (x, caption y, picture y, width, height); a picture is fitted inside it.
 GRID_CELLS = ((0.35, 0.97, 1.24, 5.9, 2.25), (6.85, 0.97, 1.24, 5.9, 2.25),
@@ -36,40 +36,9 @@ WIDE_PER_SLIDE = len(STACKED_CELLS)
 # the grid stops having width to spare and starts letterboxing
 GRID_ASPECT = GRID_CELLS[0][3] / GRID_CELLS[0][4]
 
-RULE_COLOUR = RGBColor(0x7F, 0x7F, 0x7F)
-
-
 def load_manifest(path):
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
-
-
-def _blank_slide(presentation):
-    # layout 6 is Blank in the default template: no placeholders to work around
-    return presentation.slides.add_slide(presentation.slide_layouts[6])
-
-
-def _add_text(slide, box, text, size, bold=False):
-    left, top, width, height = box
-    shape = slide.shapes.add_textbox(Inches(left), Inches(top),
-                                     Inches(width), Inches(height))
-    frame = shape.text_frame
-    frame.word_wrap = True
-    run = frame.paragraphs[0].add_run()
-    run.text = text
-    run.font.size = Pt(size)
-    run.font.bold = bold
-    return shape
-
-
-def _add_rule(slide):
-    left, top, width, height = RULE
-    shape = slide.shapes.add_shape(1, Inches(left), Inches(top),
-                                   Inches(width), Inches(height))
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = RULE_COLOUR
-    shape.line.fill.background()
-    shape.shadow.inherit = False
 
 
 def _measure(charts, charts_dir):
@@ -120,7 +89,7 @@ def _place_chart(slide, chart, cell, slide_metric=None):
     x, caption_y, picture_y, cell_w, cell_h = cell
     caption = _caption_for(chart, slide_metric)
     if caption:
-        _add_text(slide, (x, caption_y, cell_w, 0.24), caption, 10)
+        add_text(slide, (x, caption_y, cell_w, 0.24), caption, 10)
     width, height = _fit(chart["aspect"], cell_w, cell_h)
     # centre it horizontally in the cell, so narrow charts are not left-stranded
     left = x + (cell_w - width) / 2
@@ -129,20 +98,20 @@ def _place_chart(slide, chart, cell, slide_metric=None):
 
 
 def add_title_slide(presentation, report, manifests):
-    slide = _blank_slide(presentation)
-    _add_text(slide, (0.9, 2.6, 11.5, 0.9), f"Interoperability Test Report — {report}",
+    slide = blank_slide(presentation)
+    add_text(slide, (0.9, 2.6, 11.5, 0.9), f"Interoperability Test Report — {report}",
               34, bold=True)
     names = []
     for manifest in manifests:
         names.append(manifest.get("testcase") or manifest["test_type"])
-    _add_text(slide, (0.9, 3.6, 11.5, 0.5), " · ".join(names) or "no testcases", 14)
+    add_text(slide, (0.9, 3.6, 11.5, 0.5), " · ".join(names) or "no testcases", 14)
     return slide
 
 
 def add_section_slide(presentation, text):
-    slide = _blank_slide(presentation)
-    _add_text(slide, (0.55, 2.85, 12.2, 0.7), text, 26, bold=True)
-    _add_rule(slide)
+    slide = blank_slide(presentation)
+    add_text(slide, (0.55, 2.85, 12.2, 0.7), text, 26, bold=True)
+    add_rule(slide)
     return slide
 
 
@@ -156,9 +125,9 @@ def cells_for(count):
 
 
 def add_chart_slide(presentation, heading, charts, slide_metric=None):
-    slide = _blank_slide(presentation)
-    _add_text(slide, HEADING, heading, 16, bold=True)
-    _add_rule(slide)
+    slide = blank_slide(presentation)
+    add_text(slide, HEADING, heading, 16, bold=True)
+    add_rule(slide)
     for chart, cell in zip(charts, cells_for(len(charts))):
         _place_chart(slide, chart, cell, slide_metric)
     return slide
@@ -292,7 +261,7 @@ def add_testcase(presentation, manifest, charts_dir):
     return slides
 
 
-def build_deck(manifest_paths, out_path, report="Report"):
+def build_deck(manifest_paths, out_path, report="Report", items=None):
     """One deck from one or more testcases, each its own section - charts live next to
     their own manifest, so separate testcase folders can combine without overwriting
     each other's files."""
@@ -310,6 +279,11 @@ def build_deck(manifest_paths, out_path, report="Report"):
     add_title_slide(presentation, report, manifests)
     slides = 1
     charts = 0
+    # the verdict belongs before the charts it was read from, the way the reference
+    # decks open: the summary first, then the evidence behind each line of it
+    if items:
+        add_summary_slide(presentation, report, items)
+        slides = slides + 1
     for path, manifest in zip(manifest_paths, manifests):
         slides = slides + add_testcase(presentation, manifest, Path(path).parent)
         charts = charts + len(manifest["charts"])

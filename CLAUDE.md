@@ -8,20 +8,22 @@ main.py            the command line, and nothing else
 run_report.bat     the double-click/drag entry point: builds .venv once, then runs
 pipeline.py        sequences the four stages
 run_config.py      what one report covers, from a config or from the data
+analysis.py        did each test item meet its spec, from the measurements
+attribution.py     where its failures sat: which side of the link, which switches
 data/              capture xlsx -> measurement yaml (data_to_yml -> collect, meta,
                    parse, sheets, cache), and the DUT/Ref merge (merge_runs ->
                    merge_rules, merge_report)
 interconnects/     topology xlsx -> interconnects.yml (x-axis labels)
 plotting/          plotting.py is the generic library; plotting_runner -> charts ->
                    layout -> {output, x_axis}
-deck/              manifest + PNGs -> pptx
+deck/              manifest + PNGs -> pptx (build_deck -> {slide, summary})
 output/<report>/   one self-contained folder per report: deck, charts, x-axis labels
 ```
 
 Verify any change with both, in this order:
 
 ```bash
-python tests/run_all.py     # twelve test files, asserts not a framework
+python tests/run_all.py     # fourteen test files, asserts not a framework
 python main.py              # the fixtures, end to end, ~10 seconds
 ```
 
@@ -46,6 +48,10 @@ One `run_<name>.yml` per report. Schema is in README; the parts that need judgem
   `ber` appears only on the soak: `_collect_fec_metrics` collects it for nothing else,
   so listing it elsewhere draws no chart and warns. Omitting `metrics` charts every
   one of them. R12-TB1 is 319 charts as configured, Rack6-TB1 is 275.
+- **`summary_row` groups the summary table**, and is written rather than inferred. The
+  shut family is six testcases but three table rows, and the halves are spelled too
+  differently to pair on - the same reason captures are listed rather than discovered.
+  A row fails if either half did; omitting the key gives a testcase its own row.
 - **Deck order is config order.** A `dut:`/`ref:` pair renders as two sections, DUT
   first. The shut family is written as six single-`capture:` testcases instead, so every
   DUT section precedes every Ref one; that is the only reason they are not paired.
@@ -84,9 +90,23 @@ becomes `0` while `4-33` and `Ixia` stay as they are.
   this test took down, not a failure; a config flag once stood in for this and produced
   12 and 8 false positives on the two real R12 Reset captures, all lanes that were
   simply never touched. `get_link_status`'s per-repeat state agrees independently.
+- **A verdict is read, never asserted.** `analysis.py` judges the same measurements the
+  charts are drawn from and imports the spec constants from `charts.py`, so the table and
+  the spec lines cannot disagree. It judges only metrics the config charts: failing a
+  testcase on a reading the deck never shows is unexplainable to whoever reads it. The
+  144 failing lanes it finds on the R12 Reset row are the reference deck's own number.
+- **The reasoning column cannot blame a vendor, and says so.** Every lane of R12-TB1's
+  topology carries a DUT-vendor part (635 of 635; Rack6 is 635 of 640), so "the DUT
+  vendor is implicated" is true before any measurement. `attribution.py` reports the DUT
+  and Ref counts against their populations and names the switches that failed against the
+  ones that did not - on R12 Reset that is 69/320 and 75/315, all of it on SW0, SW4-35 and
+  SW4-36 while SW4-33 and SW4-34 are clean, which is the finding. The missing control is
+  stated once in the slide footnote, not per row.
 - **Blank ≠ zero.** `null` = not measured, `0` = measured zero, `[]` = measured and
   nothing survived filtering. The bar chart marks measured zeros so they are not
   mistaken for gaps.
+- **yaml loads through `CSafeLoader`** (`load_yaml`), 4.4× the pure-Python loader: 11.9s
+  rather than 52s over the nine R12 measurement files. `yaml.safe_load` is the slow one.
 - **`load_workbook(..., read_only=True)`** — 26× faster. Without it a report takes 37
   minutes instead of 1.5.
 - **Test type comes from the config, not sheet detection.** Detection calls every

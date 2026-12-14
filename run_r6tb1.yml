@@ -7,12 +7,14 @@ topology: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Rack6_TB1_Tx_Rx_Inter
 
 testcases:
   - name: Soak
+    summary_row: 48 hrs over-temp traffic
     # a soak watches error rate over time; links are never taken down
     metrics: [flaps, ber, tcode, uncorrected_cw, temps]
     captures:
       - C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-DR8-Traffic-Soak_20260803_081158.xlsx
 
   - name: Reset
+    summary_row: Reset - DUT / Ref
     # BER is soak-only, so no reset or shut testcase ever has it
     metrics: [flaps, link_up, temps]
     captures:
@@ -23,26 +25,32 @@ testcases:
 
   # the shut family, every DUT before any Ref; All Lanes shuts every lane of every port
   - name: Shut No-Shut All Lanes DUT
+    summary_row: Shut / no-shut - DUT / Ref
     metrics: [flaps, link_up, temps]
     capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-DR8-shut-DUT_20260720_005610.xlsx
 
   - name: Shut No-Shut Lane 1-1 DUT
+    summary_row: Shut / no-shut - independent 1-1
     # Rack6 charts no link-up for the lane cases, unlike R12
     metrics: [flaps, temps]
     capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-shut-lane1-1-DUT_20260720_084743.xlsx
 
   - name: Shut No-Shut Lane 2-8 DUT
+    summary_row: Shut / no-shut - independent 2|8
     metrics: [flaps, temps]
     capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-shut-lan2-8-DUT_20260716_175028.xlsx
 
   - name: Shut No-Shut All Lanes Ref
+    summary_row: Shut / no-shut - DUT / Ref
     metrics: [flaps, link_up, temps]
     capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-DR8-shut-Ref_20260708_071508.xlsx
 
   - name: Shut No-Shut Lane 1-1 Ref
+    summary_row: Shut / no-shut - independent 1-1
     metrics: [flaps, temps]
     capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-shut-ln1-1-Ref_20260710_173722.xlsx
 
   - name: Shut No-Shut Lane 2-8 Ref
+    summary_row: Shut / no-shut - independent 2|8
     metrics: [flaps, temps]
     capture: C:/Users/jasdi/Documents/Pinewave-graph-gen-test/Data_Files/Terahop-R6TB1-shut-lane2-8-Ref_20260711_014848.xlsx

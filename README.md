@@ -66,6 +66,7 @@ testcases:
     capture: C:/data/R12-TB1-Traffic_Soak_20260816.xlsx
 
   - name: Reset
+    summary_row: Reset - DUT / Ref
     metrics: [flaps, link_up, temps]
     dut: C:/data/R12-TB1-Reset_DUT_20260717.xlsx
     ref: C:/data/R12-TB1-Reset_Ref_20260718.xlsx
@@ -80,6 +81,13 @@ as two sections, DUT first. To group a family differently — every DUT section 
 Ref section, say — give each run its own testcase with a single `capture:` and order them
 as you want them read.
 
+The deck opens with a Test Result Summary table, one row per `summary_row`, saying what
+each item had to meet and whether the measurements met it. Testcases sharing a
+`summary_row` share a row, which is how a family written as separate DUT and Ref
+testcases still reads as one line; the row fails if either half did. Written out rather
+than worked out from the names, for the same reason the captures are. Leave it out and a
+testcase gets a row of its own, named after it.
+
 `ber` only means something on a soak: a test that takes links down saturates the counter,
 so BER is collected for a soak and nothing else. Listing it elsewhere draws no chart and
 says so.
@@ -92,6 +100,7 @@ says so.
 | `capture` | the one spreadsheet, for a testcase run once | one of these three |
 | `dut`, `ref` | the two spreadsheets, for a testcase run as DUT and Ref | |
 | `captures` | a list of spreadsheets, for anything `capture`/`dut`/`ref` can't say | |
+| `summary_row` | which row of the summary table this testcase counts towards. Omit for a row of its own | no |
 | `metrics` | which measurements to chart: any of `flaps`, `ber`, `tcode`, `uncorrected_cw`, `link_up`, `temps`. Omit to chart all | no |
 
 ## Without a config
